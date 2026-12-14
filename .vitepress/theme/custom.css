@@ -142,13 +142,21 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.1);
   text-decoration: none !important;
   color: inherit;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vp-doc a.sub-card:hover {
   transform: translateY(-3px);
   border-color: rgba(125, 211, 252, 0.42);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), 0 0 18px rgba(56, 189, 248, 0.1);
+}
+
+.vp-doc a.sub-card:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 0.1s;
 }
 
 .sub-card-title {
@@ -162,4 +170,146 @@ body {
   font-size: 13.5px;
   line-height: 1.65;
   color: #94a3b8;
+}
+
+/* ==========================================================================
+   丝滑路由切换系统：霜雾景深溶解 + 空间层级方向感 + 顶部极光进度流光
+   ========================================================================== */
+
+.route-aurora-beam {
+  position: fixed;
+  top: 0;
+  left: 260px;
+  right: 0;
+  height: 2px;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    rgba(56, 189, 248, 0.15) 0%,
+    rgba(125, 211, 252, 0.92) 55%,
+    rgba(199, 210, 254, 0.96) 100%
+  );
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+}
+
+@media (max-width: 959px) {
+  .route-aurora-beam {
+    left: 0;
+  }
+}
+
+.route-aurora-beam.loading {
+  opacity: 1;
+  transform: scaleX(0.68);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.14s ease;
+}
+
+.route-aurora-beam.finishing {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease 0.1s;
+}
+
+/* 仅使用纯 GPU 合成层属性 (opacity + transform)，避免整页 filter: blur 与 backdrop-filter 叠加掉帧 */
+.winter-shell.route-phase-leaving #VPContent {
+  pointer-events: none;
+  will-change: opacity, transform;
+  transition:
+    opacity 135ms cubic-bezier(0.4, 0, 1, 1),
+    transform 135ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.winter-shell.route-phase-leaving[data-nav-dir='in'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.985);
+}
+
+.winter-shell.route-phase-leaving[data-nav-dir='out'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.988);
+}
+
+.winter-shell.route-phase-leaving[data-nav-dir='down'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, -12px, 0);
+}
+
+.winter-shell.route-phase-leaving[data-nav-dir='up'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+}
+
+.winter-shell.route-phase-enter-from #VPContent {
+  transition: none !important;
+  will-change: opacity, transform;
+}
+
+.winter-shell.route-phase-enter-from[data-nav-dir='in'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.985);
+}
+
+.winter-shell.route-phase-enter-from[data-nav-dir='out'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, -12px, 0) scale(1.012);
+}
+
+.winter-shell.route-phase-enter-from[data-nav-dir='down'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+}
+
+.winter-shell.route-phase-enter-from[data-nav-dir='up'] #VPContent {
+  opacity: 0;
+  transform: translate3d(0, -16px, 0);
+}
+
+.winter-shell.route-phase-entering #VPContent {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: opacity, transform;
+  transition:
+    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 文章页入场柔和沉降 */
+.VPDoc .content-container {
+  animation: docFrostSettle 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.VPDoc .aside-container {
+  animation: docFrostSettle 440ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
+}
+
+@keyframes docFrostSettle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-aurora-beam,
+  .winter-shell.route-phase-leaving #VPContent,
+  .winter-shell.route-phase-enter-from #VPContent,
+  .winter-shell.route-phase-entering #VPContent,
+  .VPDoc .content-container,
+  .VPDoc .aside-container {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
 }

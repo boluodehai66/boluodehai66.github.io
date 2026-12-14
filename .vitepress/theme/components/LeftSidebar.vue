@@ -1,15 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 
 const props = defineProps<{ snowEnabled: boolean }>()
 const emit = defineEmits<{ (e: 'toggle-snow'): void }>()
 
-const isDocActive = (link: string) => {
-  const cur = route.path.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '')
-  const target = link.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '')
-  return cur === target
-}
 const { theme } = useData()
 const route = useRoute()
 const mobileOpen = ref(false)
@@ -28,31 +23,81 @@ const isActive = (link: string) => {
   return route.path.startsWith(link)
 }
 
-const currentSectionGroups = computed(() => {
+const isDocActive = (link: string) => {
+  const cur = route.path.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '')
+  const target = link.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '')
+  return cur === target
+}
+
+const activeNavIndex = computed(() =>
+  navItems.findIndex((item) => isActive(item.link))
+)
+
+const currentSectionKey = computed(() => {
   const sidebar = theme.value.sidebar
-  if (!sidebar || Array.isArray(sidebar)) return []
-  const matchedKey = Object.keys(sidebar).find((key) => route.path.startsWith(key))
-  return matchedKey ? sidebar[matchedKey] : []
+  if (!sidebar || Array.isArray(sidebar)) return ''
+  return Object.keys(sidebar).find((key) => route.path.startsWith(key)) || ''
 })
 
-const openSearch = () => {
-  mobileOpen.value = false
-  const nativeBtn = document.querySelector<HTMLButtonElement>(
-    '.VPNavBarSearch button, #localsearch-button, .DocSearch-Button'
-  )
-  if (nativeBtn) {
-    nativeBtn.click()
-  } else {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true })
-    )
-  }
+const currentSectionGroups = computed(() => {
+  const sidebar = theme.value.sidebar
+  if (!sidebar || Array.isArray(sidebar) || !currentSectionKey.value) return []
+  return sidebar[currentSectionKey.value] || []
+})
+
+// 侧边栏主导航丝滑滑动指示条
+const navListRef = ref<HTMLElement | null>(null)
+const navItemRefs = ref<(HTMLElement | null)[]>([])
+const pillTop = ref(0)
+const pillHeight = ref(0)
+const pillVisible = ref(false)
+const pillAnimated = ref(false)
+
+const setNavItemRef = (el: unknown, idx: number) => {
+  navItemRefs.value[idx] = el instanceof HTMLElement ? el : null
 }
+
+const syncActivePill = () => {
+  const idx = activeNavIndex.value
+  const el = idx >= 0 ? navItemRefs.value[idx] : null
+  if (!el) {
+    pillVisible.value = false
+    return
+  }
+  pillTop.value = el.offsetTop
+  pillHeight.value = el.offsetHeight
+  pillVisible.value = true
+}
+
+const pillStyle = computed(() => ({
+  transform: `translate3d(0, ${pillTop.value}px, 0)`,
+  height: `${pillHeight.value}px`,
+  opacity: pillVisible.value ? 1 : 0
+}))
+
+let navRo: ResizeObserver | null = null
+
+onMounted(() => {
+  syncActivePill()
+  requestAnimationFrame(() => {
+    pillAnimated.value = true
+  })
+  if (navListRef.value && typeof ResizeObserver !== 'undefined') {
+    navRo = new ResizeObserver(syncActivePill)
+    navRo.observe(navListRef.value)
+  }
+})
+
+onUnmounted(() => {
+  navRo?.disconnect()
+})
 
 watch(
   () => route.path,
-  () => {
+  async () => {
     mobileOpen.value = false
+    await nextTick()
+    syncActivePill()
   }
 )
 </script>
@@ -68,7 +113,9 @@ watch(
     <span v-else>✕</span>
   </button>
 
-  <div v-if="mobileOpen" class="mobile-backdrop" @click="mobileOpen = false" />
+  <Transition name="backdrop-fade">
+    <div v-if="mobileOpen" class="mobile-backdrop" @click="mobileOpen = false" />
+  </Transition>
 
   <aside class="left-sidebar" :class="{ open: mobileOpen }">
     <!-- 顶部个人信息 -->
@@ -88,44 +135,53 @@ watch(
       </div>
     </a>
 
-    <!-- 搜索触发框 -->
-    <button class="search-trigger" @click="openSearch">
-      <span class="search-left">⌕ 搜索笔记...</span>
-      <kbd>Ctrl K</kbd>
-    </button>
-
     <!-- 主导航栏 -->
     <nav class="nav-section">
       <div class="section-label">NAVIGATION</div>
-      <a
-        v-for="item in navItems"
-        :key="item.link"
-        :href="item.link"
-        class="nav-item"
-        :class="{ active: isActive(item.link) }"
-      >
-        <span class="nav-icon">{{ item.icon }}</span>
-        <span class="nav-text">{{ item.text }}</span>
-        <span class="nav-desc">{{ item.desc }}</span>
-      </a>
-    </nav>
-
-    <!-- 当前板块的文章列表（进入具体板块时自动显示） -->
-    <div v-if="currentSectionGroups.length" class="doc-tree">
-      <div class="section-label">当前板块目录</div>
-      <div v-for="group in currentSectionGroups" :key="group.text" class="tree-group">
-        <div class="tree-group-title">{{ group.text }}</div>
+      <div ref="navListRef" class="nav-list" :class="{ 'pill-ready': pillVisible }">
+        <div
+          class="nav-active-pill"
+          :class="{ animated: pillAnimated }"
+          :style="pillStyle"
+          aria-hidden="true"
+        />
         <a
-          v-for="doc in group.items"
-          :key="doc.link"
-          :href="doc.link"
-          class="tree-link"
-          :class="{ active: route.path === doc.link || route.path === doc.link + '.html' }"
+          v-for="(item, idx) in navItems"
+          :key="item.link"
+          :ref="(el) => setNavItemRef(el, idx)"
+          :href="item.link"
+          class="nav-item"
+          :class="{ active: isActive(item.link) }"
         >
-          {{ doc.text }}
+          <span class="nav-icon">{{ item.icon }}</span>
+          <span class="nav-text">{{ item.text }}</span>
+          <span class="nav-desc">{{ item.desc }}</span>
         </a>
       </div>
-    </div>
+    </nav>
+
+    <!-- 当前板块的文章列表（进入具体板块时平滑淡入展开） -->
+    <Transition name="tree-reveal" mode="out-in">
+      <div
+        v-if="currentSectionGroups.length"
+        :key="currentSectionKey"
+        class="doc-tree"
+      >
+        <div class="section-label">当前板块目录</div>
+        <div v-for="group in currentSectionGroups" :key="group.text" class="tree-group">
+          <div class="tree-group-title">{{ group.text }}</div>
+          <a
+            v-for="doc in group.items"
+            :key="doc.link"
+            :href="doc.link"
+            class="tree-link"
+            :class="{ active: isDocActive(doc.link) }"
+          >
+            {{ doc.text }}
+          </a>
+        </div>
+      </div>
+    </Transition>
 
     <!-- 底部外链与飘雪开关 -->
     <div class="sidebar-footer">
@@ -170,7 +226,7 @@ watch(
   padding: 10px 10px 14px;
   text-decoration: none;
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .avatar {
@@ -212,37 +268,6 @@ watch(
   50% { opacity: 0.45; transform: scale(0.85); }
 }
 
-.search-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 12px;
-  margin-bottom: 18px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(15, 23, 42, 0.65);
-  color: #94a3b8;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.search-trigger:hover {
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #e2e8f0;
-  background: rgba(30, 41, 59, 0.7);
-}
-
-.search-trigger kbd {
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: rgba(148, 163, 184, 0.12);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  color: #cbd5e1;
-}
-
 .section-label {
   font-size: 11px;
   font-weight: 600;
@@ -255,36 +280,37 @@ watch(
 .nav-section {
   display: flex;
   flex-direction: column;
+}
+
+.nav-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
-.nav-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+.nav-active-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   border-radius: 10px;
-  color: #cbd5e1;
-  text-decoration: none;
-  font-size: 14px;
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.08));
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+  opacity: 0;
 }
 
-.nav-item:hover {
-  background: rgba(56, 189, 248, 0.08);
-  color: #f8fafc;
+.nav-active-pill.animated {
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
 }
 
-.nav-item.active {
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(129, 140, 248, 0.06));
-  border-color: rgba(56, 189, 248, 0.3);
-  color: #7dd3fc;
-  font-weight: 600;
-}
-
-.nav-item.active::before {
+.nav-active-pill::before {
   content: '';
   position: absolute;
   left: 0;
@@ -294,6 +320,60 @@ watch(
   border-radius: 0 4px 4px 0;
   background: #38bdf8;
   box-shadow: 0 0 10px #38bdf8;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  transition:
+    color 0.22s ease,
+    background 0.22s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  border: 1px solid transparent;
+}
+
+.nav-item:hover {
+  background: rgba(56, 189, 248, 0.08);
+  color: #f8fafc;
+}
+
+.nav-item:active {
+  transform: scale(0.98);
+}
+
+.nav-item.active {
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+/* 首屏 SSR 未水合前保持高亮兜底，水合后无缝交给滑动指示条 */
+.nav-list:not(.pill-ready) .nav-item.active {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.08));
+  border-color: rgba(56, 189, 248, 0.34);
+}
+
+.nav-list:not(.pill-ready) .nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+}
+
+.nav-item.active:hover {
+  background: transparent;
 }
 
 .nav-icon {
@@ -343,6 +423,33 @@ watch(
 .tree-link.active {
   color: #38bdf8;
   background: rgba(56, 189, 248, 0.1);
+}
+
+.tree-reveal-enter-active,
+.tree-reveal-leave-active {
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tree-reveal-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+
+.tree-reveal-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0);
+}
+
+.backdrop-fade-enter-active,
+.backdrop-fade-leave-active {
+  transition: opacity 0.24s ease;
+}
+
+.backdrop-fade-enter-from,
+.backdrop-fade-leave-to {
+  opacity: 0;
 }
 
 .sidebar-footer {

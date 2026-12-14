@@ -167,7 +167,7 @@ const current = computed(() => sections[props.section])
 </script>
 
 <template>
-  <div class="hub-canvas">
+  <div :key="props.section" class="hub-canvas">
     <header class="hub-header">
       <a href="/" class="back-link">← 返回首页</a>
       <div class="hub-badge">{{ current.badge }}</div>
@@ -181,10 +181,11 @@ const current = computed(() => sections[props.section])
       :class="`cols-${current.items.length}`"
     >
       <a
-        v-for="item in current.items"
+        v-for="(item, idx) in current.items"
         :key="item.link"
         :href="item.link"
         class="pillar-col"
+        :style="{ '--stagger': idx }"
       >
         <div class="col-head">
           <span class="col-num">{{ item.num }}</span>
@@ -216,6 +217,7 @@ const current = computed(() => sections[props.section])
 
 .hub-header {
   margin-bottom: 44px;
+  animation: hubHeaderIn 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .back-link {
@@ -295,9 +297,10 @@ const current = computed(() => sections[props.section])
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   text-decoration: none;
+  animation: hubColIn 500ms cubic-bezier(0.22, 1, 0.36, 1) calc(70ms + var(--stagger, 0) * 55ms) backwards;
   transition:
-    background 0.28s ease,
-    transform 0.28s ease,
+    background 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.28s ease;
 }
 
@@ -311,7 +314,7 @@ const current = computed(() => sections[props.section])
   height: 2px;
   background: linear-gradient(90deg, #38bdf8, #a5b4fc);
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
-  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pillar-col:hover {
@@ -322,6 +325,11 @@ const current = computed(() => sections[props.section])
     rgba(15, 23, 42, 0.22) 100%
   );
   backdrop-filter: blur(12px);
+}
+
+.pillar-col:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 0.1s;
 }
 
 .pillar-col:hover::before {
@@ -396,6 +404,35 @@ const current = computed(() => sections[props.section])
 
 .pillar-col:hover .col-arrow {
   transform: translateX(5px);
+}
+
+@keyframes hubHeaderIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hubColIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-header,
+  .pillar-col {
+    animation: none !important;
+  }
 }
 
 /* 小屏自适应：4 栏自动退化为对称的 2×2，绝不落单 */

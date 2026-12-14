@@ -135,6 +135,7 @@ let animationId = 0
 let flakes: Flake[] = []
 let mouseWind = 0
 let targetWind = 0
+let navGust = 0
 
 function createFlake(w: number, h: number, randomY = true): Flake {
   const layerRoll = Math.random()
@@ -211,8 +212,15 @@ onMounted(() => {
     targetWind = (e.clientX / width - 0.5) * 0.55
   }
 
+  const handleNavGust = (e: Event) => {
+    const dir = (e as CustomEvent<{ dir?: string }>).detail?.dir
+    const impulse = dir === 'out' || dir === 'up' ? 0.72 : -0.72
+    navGust = Math.max(-1.15, Math.min(1.15, navGust * 0.35 + impulse))
+  }
+
   window.addEventListener('resize', resize)
   window.addEventListener('mousemove', handleMouseMove, { passive: true })
+  window.addEventListener('winter:nav-gust', handleNavGust)
 
   let t = 0
   const render = () => {
@@ -221,13 +229,15 @@ onMounted(() => {
     if (props.enabled) {
       t += 0.012
       mouseWind += (targetWind - mouseWind) * 0.02
-      // 模拟自然间歇性微风
+      navGust *= 0.96
+      if (Math.abs(navGust) < 0.004) navGust = 0
+      // 模拟自然间歇性微风 + 切换页面时的轻柔拂风
       const gust = Math.sin(t * 0.25) * 0.22 + Math.sin(t * 0.63) * 0.12
 
       for (const f of flakes) {
         const flutter = Math.sin(t * f.flutterFreq + f.flutterPhase) * f.flutterAmp
         f.y += f.speedY
-        f.x += f.driftX + flutter + (gust + mouseWind) * f.depth
+        f.x += f.driftX + flutter + (gust + mouseWind + navGust) * f.depth
         f.rot += f.rotSpeed
         f.tumble += f.tumbleSpeed
 
@@ -267,6 +277,7 @@ onMounted(() => {
     cancelAnimationFrame(animationId)
     window.removeEventListener('resize', resize)
     window.removeEventListener('mousemove', handleMouseMove)
+    window.removeEventListener('winter:nav-gust', handleNavGust)
   })
 })
 </script>
