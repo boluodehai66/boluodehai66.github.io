@@ -2,6 +2,8 @@ import DefaultTheme from 'vitepress/theme'
 import Layout from './Layout.vue'
 import HomeBento from './components/HomeBento.vue'
 import SectionHub from './components/SectionHub.vue'
+import ProblemBank from './components/ProblemBank.vue'
+import ProblemWorkspace from './components/ProblemWorkspace.vue'
 import './custom.css'
 
 export default {
@@ -10,5 +12,7 @@ export default {
   enhanceApp({ app }) {
     app.component('HomeBento', HomeBento)
     app.component('SectionHub', SectionHub)
+    app.component('ProblemBank', ProblemBank)
+    app.component('problem', ProblemWorkspace)
   }
 }

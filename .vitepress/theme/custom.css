@@ -55,7 +55,30 @@ body {
   .VPContent,
   .VPContent.has-sidebar {
     padding-left: 260px !important;
+    transition: padding-left 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
+}
+
+/* 题目工作台专注宽屏 IDE 模式：丝滑收起侧栏与底部搜索框 */
+html.ide-zen-mode .left-sidebar {
+  transform: translateX(-100%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+html.ide-zen-mode .VPContent,
+html.ide-zen-mode .VPContent.has-sidebar {
+  padding-left: 0 !important;
+}
+
+html.ide-zen-mode .bottom-search-wrapper {
+  transform: translateY(120px) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+html.ide-zen-mode .route-aurora-beam {
+  left: 0 !important;
 }
 
 /* 文章页去框全幅平铺 + 轻度透明薄雾，透出后方飘雪 */

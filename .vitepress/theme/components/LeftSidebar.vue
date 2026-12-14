@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
+import { data as allProblems } from '../data/problems.data.mts'
 
 const props = defineProps<{ snowEnabled: boolean }>()
 const emit = defineEmits<{ (e: 'toggle-snow'): void }>()
@@ -42,7 +43,28 @@ const currentSectionKey = computed(() => {
 const currentSectionGroups = computed(() => {
   const sidebar = theme.value.sidebar
   if (!sidebar || Array.isArray(sidebar) || !currentSectionKey.value) return []
-  return sidebar[currentSectionKey.value] || []
+  const baseGroups = sidebar[currentSectionKey.value] || []
+
+  // 在算法复盘板块下自动注入 Codeforces 与洛谷题库中的所有题目，无需手动维护 config.mts
+  if (currentSectionKey.value !== '/algo/') return baseGroups
+
+  const cfItems = allProblems
+    .filter((p) => p.section === 'cf')
+    .map((p) => ({ text: `${p.id} · ${p.title}`, link: p.url }))
+  const luoguItems = allProblems
+    .filter((p) => p.section === 'luogu')
+    .map((p) => ({ text: `${p.id} · ${p.title}`, link: p.url }))
+
+  return baseGroups.map((group: { text: string; items?: { text: string; link: string }[] }) => {
+    const items = [...(group.items || [])]
+    if (group.text === 'Codeforces' && cfItems.length) {
+      return { ...group, items: [...items, ...cfItems] }
+    }
+    if (group.text === '洛谷' && luoguItems.length) {
+      return { ...group, items: [...items, ...luoguItems] }
+    }
+    return group
+  })
 })
 
 // 侧边栏主导航丝滑滑动指示条
@@ -217,6 +239,9 @@ watch(
   border-right: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 8px 0 36px rgba(0, 0, 0, 0.4), inset -1px 0 0 rgba(255, 255, 255, 0.08);
   overflow-y: auto;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
 }
 
 .brand-card {
@@ -412,6 +437,9 @@ watch(
   color: #94a3b8;
   text-decoration: none;
   border-radius: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: all 0.18s;
 }
 

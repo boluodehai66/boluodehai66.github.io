@@ -308,6 +308,9 @@ onMounted(() => {
   justify-content: center;
   padding: 0 28px;
   pointer-events: none;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
 }
 
 .search-dock {
