@@ -1,0 +1,125 @@
+:root,
+.dark {
+  --vp-c-bg: #050811;
+  --vp-c-bg-alt: #0a1020;
+  --vp-c-bg-elv: #0f172a;
+  --vp-c-bg-soft: rgba(15, 23, 42, 0.45);
+  --vp-c-brand-1: #38bdf8;
+  --vp-c-brand-2: #7dd3fc;
+  --vp-c-brand-3: #0284c7;
+  --vp-nav-height: 0px !important;
+  --vp-sidebar-width: 0px !important;
+}
+
+html,
+body {
+  background-color: #050811 !important;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 82% 4%, rgba(56, 189, 248, 0.16), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 18% 96%, rgba(99, 102, 241, 0.16), transparent 65%),
+    radial-gradient(circle 480px at 56% 42%, rgba(14, 165, 233, 0.07), transparent 72%);
+  background-attachment: fixed;
+  color: #e2e8f0;
+}
+
+.Layout {
+  background: transparent !important;
+  min-height: 100vh;
+}
+
+/* 隐藏默认顶栏，保留原生 Ctrl+K 搜索弹窗能力 */
+.VPNav {
+  position: fixed !important;
+  top: -120px !important;
+  left: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+.VPSidebar,
+.VPLocalNav {
+  display: none !important;
+}
+
+.VPContent {
+  position: relative;
+  z-index: 2;
+  background: transparent !important;
+  padding-top: 0 !important;
+  box-sizing: border-box;
+}
+
+@media (min-width: 960px) {
+  .VPContent,
+  .VPContent.has-sidebar {
+    padding-left: 260px !important;
+  }
+}
+
+/* 文章页去框全幅平铺 + 轻度透明薄雾，透出后方飘雪 */
+.VPDoc {
+  padding: 44px clamp(24px, 4vw, 64px) 136px !important;
+}
+
+@media (max-width: 959px) {
+  .VPDoc {
+    padding: 72px 18px 120px !important;
+  }
+}
+
+.VPDoc .container {
+  max-width: 100% !important;
+}
+
+.VPDoc .content {
+  max-width: 100% !important;
+  padding-bottom: 48px !important;
+}
+
+.VPDoc .content-container {
+  max-width: 960px !important;
+  margin: 0 !important;
+  background: rgba(6, 10, 22, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: none;
+  border-radius: 18px;
+  padding: 28px 34px !important;
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  .VPDoc .content-container {
+    padding: 18px 14px !important;
+  }
+}
+
+.vp-doc div[class*='language-'] {
+  background-color: rgba(4, 7, 16, 0.65) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+}
+
+.vp-doc blockquote {
+  background: rgba(56, 189, 248, 0.06);
+  border-left: 3px solid #38bdf8;
+  border-radius: 0 10px 10px 0;
+  padding: 10px 16px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.45);
+}

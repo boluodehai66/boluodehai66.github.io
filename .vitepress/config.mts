@@ -4,6 +4,7 @@ export default defineConfig({
   title: "小钰的 Digital Garden",
   description: "算法竞赛 · 408考研 · 数学推导 · 英语精读 · 开发笔记",
   lang: 'zh-CN',
+  appearance: 'force-dark',
 
   markdown: {
     math: true
@@ -12,11 +13,11 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: '首页', link: '/' },
-      { text: '⚡ 算法', link: '/algo/' },
-      { text: '💻 408考研', link: '/408/' },
-      { text: '📐 数学', link: '/math/' },
-      { text: '📖 英语', link: '/english/' },
-      { text: '🛠️ 开发', link: '/dev/' }
+      { text: '算法复盘', link: '/algo/' },
+      { text: '408 考研', link: '/408/' },
+      { text: '数学推导', link: '/math/' },
+      { text: '英语精读', link: '/english/' },
+      { text: '开发日志', link: '/dev/' }
     ],
 
     sidebar: {
@@ -62,35 +63,18 @@ export default defineConfig({
       next: '下一篇'
     },
 
-    darkModeSwitchLabel: '外观模式',
-    lightModeSwitchTitle: '切换到浅色模式',
-    darkModeSwitchTitle: '切换到深色模式',
-    sidebarMenuLabel: '菜单',
-    returnToTopLabel: '回到顶部',
-
     search: {
       provider: 'local',
       options: {
         translations: {
-          button: {
-            buttonText: '搜索笔记',
-            buttonAriaLabel: '搜索笔记'
-          },
+          button: { buttonText: '搜索笔记', buttonAriaLabel: '搜索笔记' },
           modal: {
             noResultsText: '未找到相关内容',
             resetButtonTitle: '清除查询条件',
-            footer: {
-              selectText: '选择',
-              navigateText: '切换',
-              closeText: '关闭'
-            }
+            footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
           }
         }
       }
-    },
-
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/boluodehai66' }
-    ]
+    }
   }
 })
