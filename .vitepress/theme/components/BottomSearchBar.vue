@@ -274,7 +274,7 @@ onMounted(() => {
         v-model="query"
         type="text"
         class="dock-input"
-        placeholder="搜索算法复盘、408 考点、数学推导或英语笔记..."
+        placeholder="搜索算法复盘、408 考点、考研数学或考研英语..."
         aria-label="搜索全站笔记"
         @focus="isFocused = true; handleHoverOrFocus()"
         @blur="isFocused = false"

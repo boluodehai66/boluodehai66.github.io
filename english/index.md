@@ -1,1 +1,6 @@
-# 英语精读积累
+---
+layout: page
+title: 考研英语
+---
+
+<SectionHub section="english" />

@@ -5,17 +5,22 @@ import { useData, useRoute } from 'vitepress'
 const props = defineProps<{ snowEnabled: boolean }>()
 const emit = defineEmits<{ (e: 'toggle-snow'): void }>()
 
+const isDocActive = (link: string) => {
+  const cur = route.path.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '')
+  const target = link.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '')
+  return cur === target
+}
 const { theme } = useData()
 const route = useRoute()
 const mobileOpen = ref(false)
 
 const navItems = [
   { text: '首页', link: '/', icon: '◈', desc: '概览' },
-  { text: '算法复盘', link: '/algo/', icon: '⚡', desc: 'CF / 洛谷' },
-  { text: '408 考研', link: '/408/', icon: '⌘', desc: '专业课' },
-  { text: '数学推导', link: '/math/', icon: '∑', desc: '高数 / 线代' },
-  { text: '英语精读', link: '/english/', icon: '✦', desc: '阅读 / 积累' },
-  { text: '开发日志', link: '/dev/', icon: '⚙', desc: 'DL / 工程' }
+  { text: '算法复盘', link: '/algo/', icon: '⚡', desc: 'CF / 洛谷 / 笔记' },
+  { text: '408', link: '/408/', icon: '⌘', desc: '计组 / DS / 计网 / OS' },
+  { text: '考研数学', link: '/math/', icon: '∑', desc: '笔记 / 错题' },
+  { text: '考研英语', link: '/english/', icon: '✦', desc: '新概念 / 六级 / 真题' },
+  { text: '开发日志', link: '/dev/', icon: '⚙', desc: 'DL / Linux / ML' }
 ]
 
 const isActive = (link: string) => {
@@ -75,7 +80,7 @@ watch(
         @error="($event.target as HTMLImageElement).style.display = 'none'"
       />
       <div class="brand-info">
-        <div class="brand-name">小钰</div>
+        <div class="brand-name">菠萝鱼</div>
         <div class="brand-status">
           <span class="pulse-dot" />
           <span>Digital Garden</span>

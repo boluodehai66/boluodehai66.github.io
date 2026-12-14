@@ -1,1 +1,6 @@
-# 算法竞赛复盘
+---
+layout: page
+title: 算法复盘
+---
+
+<SectionHub section="algo" />

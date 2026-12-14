@@ -1,1 +1,6 @@
-# 数学推导笔记
+---
+layout: page
+title: 考研数学
+---
+
+<SectionHub section="math" />

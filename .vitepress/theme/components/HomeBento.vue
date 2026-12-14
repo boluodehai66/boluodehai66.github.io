@@ -2,41 +2,41 @@
 const pillars = [
   {
     icon: '⚡',
-    tag: 'Competitive Programming',
-    title: '算法竞赛复盘',
-    desc: 'Codeforces (bolosea) 与洛谷 (bolosa11) 卡点思维拆解、高频 Trick 与现代 C++ STL 模板沉淀。',
+    tag: 'CF · Luogu · Notes',
+    title: '算法复盘',
+    desc: '分为 Codeforces、洛谷刷题复盘与通用算法笔记整理三部分，沉淀思维破局与现代 C++ STL 模板。',
     link: '/algo/',
     wide: true
   },
   {
     icon: '⌘',
     tag: 'CS Core · 408',
-    title: '408 考研专业课',
-    desc: '数据结构、计算机组成原理、操作系统与计算机网络的核心知识框架与底层原理解构。',
+    title: '408 考研',
+    desc: '系统梳理计算机组成原理、数据结构、计算机网络与操作系统四大核心专业课框架。',
     link: '/408/',
     wide: false
   },
   {
     icon: '∑',
-    tag: 'Mathematics',
-    title: '数学推导与题型',
-    desc: '高等数学、线性代数与概率论的定理证明、LaTeX 公式推演与典型错题复盘。',
+    tag: 'Kaoyan Math',
+    title: '考研数学',
+    desc: '分为核心知识笔记本与高频错题本两部分，用 LaTeX 沉淀定理推导与典型题型归因。',
     link: '/math/',
     wide: false
   },
   {
     icon: '✦',
-    tag: 'English Study',
-    title: '英语精读与输出',
-    desc: '经典课文与外刊长难句拆解、地道表达积累及阅读理解逻辑分析。',
+    tag: 'Kaoyan English',
+    title: '考研英语',
+    desc: '涵盖新概念精读、六级备考积累与考研历年真题长难句及阅读逻辑拆解。',
     link: '/english/',
     wide: false
   },
   {
     icon: '⚙',
-    tag: 'Engineering & AI',
-    title: '开发与工程日志',
-    desc: '深度学习模型实验调参、全栈项目架构实践以及 Linux 环境排错记录。',
+    tag: 'DL · Linux · ML',
+    title: '开发日志',
+    desc: '记录深度学习模型实验、Linux 操作系统配置排错与机器学习实践笔记。',
     link: '/dev/',
     wide: false
   }
@@ -49,10 +49,10 @@ const pillars = [
     <section class="hero-open">
       <div class="hero-badge">❄️ WINTER MIDNIGHT · DIGITAL GARDEN</div>
       <h1 class="hero-title">
-        夜深雪落，<span class="gradient-text">写代码也写思考</span>
+        个人博客，<span class="gradient-text">考研＋代码</span>
       </h1>
       <p class="hero-subtitle">
-        这里是 <strong>小钰 (boluodehai66)</strong> 的个人知识空间。记录算法竞赛里的思维破局、408 与数学的底层推导、英语精读以及工程开发折腾笔记。
+        这里是 <strong>菠萝鱼 (boluodehai66)</strong> 的个人知识空间。记录代码学习和考研学习。
       </p>
 
       <div class="hero-meta">
