@@ -37,8 +37,8 @@ const isSplitMode = ref(true)
 const isZenMode = ref(false)
 const leftRatio = ref(48)
 const isDragging = ref(false)
+const docFontSize = ref(15)
 const codeFontSize = ref(14)
-const wordWrap = ref(false)
 const copied = ref(false)
 
 let copyTimer = 0
@@ -250,6 +250,10 @@ const copyActiveCode = async () => {
   }
 }
 
+const adjustDocFontSize = (delta: number) => {
+  docFontSize.value = Math.max(12, Math.min(22, docFontSize.value + delta))
+}
+
 const adjustFontSize = (delta: number) => {
   codeFontSize.value = Math.max(12, Math.min(20, codeFontSize.value + delta))
 }
@@ -449,8 +453,8 @@ onUnmounted(() => {
       <Content />
     </div>
 
-    <!-- 顶部 IDE 工具栏 -->
-    <header class="ide-topbar">
+    <!-- 顶部 IDE 工具栏（专注宽屏模式下自动隐藏，整屏只留左题右码） -->
+    <header v-if="!isZenMode" class="ide-topbar">
       <div class="topbar-left">
         <a :href="backHref" class="back-chip">← {{ backLabel }}</a>
         <span class="id-badge">{{ problemId }}</span>
@@ -510,43 +514,48 @@ onUnmounted(() => {
         :style="isSplitMode ? { flexBasis: `${leftRatio}%` } : undefined"
       >
         <div class="pane-header">
-          <div class="pane-tabs" :class="{ 'pill-ready': tabPillVisible }">
-            <div
-              class="pane-tab-pill"
-              :class="{ animated: tabPillAnimated }"
-              :style="tabPillStyle"
-              aria-hidden="true"
-            />
-            <button
-              v-if="hasStatement"
-              ref="statementTabRef"
-              type="button"
-              class="pane-tab"
-              :class="{ active: activeLeftTab === 'statement' }"
-              @click="scrollToLeftSection('statement')"
-            >
-              题目描述
-            </button>
-            <button
-              v-if="hasAnalysis"
-              ref="analysisTabRef"
-              type="button"
-              class="pane-tab"
-              :class="{ active: activeLeftTab === 'analysis' }"
-              @click="scrollToLeftSection('analysis')"
-            >
-              思路复盘
-            </button>
+          <div class="pane-header-left">
+            <span v-if="isZenMode" class="zen-id-pill">{{ problemId }}</span>
+            <div class="pane-tabs" :class="{ 'pill-ready': tabPillVisible }">
+              <div
+                class="pane-tab-pill"
+                :class="{ animated: tabPillAnimated }"
+                :style="tabPillStyle"
+                aria-hidden="true"
+              />
+              <button
+                v-if="hasStatement"
+                ref="statementTabRef"
+                type="button"
+                class="pane-tab"
+                :class="{ active: activeLeftTab === 'statement' }"
+                @click="scrollToLeftSection('statement')"
+              >
+                题目描述
+              </button>
+              <button
+                v-if="hasAnalysis"
+                ref="analysisTabRef"
+                type="button"
+                class="pane-tab"
+                :class="{ active: activeLeftTab === 'analysis' }"
+                @click="scrollToLeftSection('analysis')"
+              >
+                思路复盘
+              </button>
+            </div>
           </div>
 
           <div class="pane-meta-right">
-            <span v-if="problemDate" class="meta-date">{{ problemDate }}</span>
+            <span v-if="isZenMode" class="zen-title-hint">{{ problemTitle }}</span>
+            <span v-else-if="problemDate" class="meta-date">{{ problemDate }}</span>
           </div>
         </div>
 
         <div
           ref="leftScrollRef"
           class="pane-scroll left-scroll"
+          :style="{ '--doc-font-size': `${docFontSize}px` }"
           @scroll.passive="handleLeftScroll"
           @wheel.passive="cancelSmoothScroll"
           @touchstart.passive="cancelSmoothScroll"
@@ -578,6 +587,25 @@ onUnmounted(() => {
             v-html="analysisHtml"
           />
         </div>
+
+        <!-- 左栏底部状态栏（与右侧代码栏对称对齐，提供题面字号调节） -->
+        <footer class="ide-statusbar">
+          <div class="status-left">
+            <span class="status-indicator left-dot" />
+            <span>{{ activeLeftTab === 'analysis' ? '思路复盘' : '题目描述' }}</span>
+            <template v-if="problemDate">
+              <span class="status-sep">·</span>
+              <span>{{ problemDate }}</span>
+            </template>
+          </div>
+          <div class="status-right">
+            <div class="font-ctrl" title="调节题面与复盘字号">
+              <button type="button" @click="adjustDocFontSize(-1)">A-</button>
+              <span>{{ docFontSize }}px</span>
+              <button type="button" @click="adjustDocFontSize(1)">A+</button>
+            </div>
+          </div>
+        </footer>
       </section>
 
       <!-- 中间可拖拽分割条 -->
@@ -625,10 +653,19 @@ onUnmounted(() => {
             >
               {{ copied ? '✓ 已复制' : '复制代码' }}
             </button>
+            <button
+              v-if="isZenMode"
+              type="button"
+              class="zen-exit-btn"
+              title="退出专注宽屏（或按 Esc）"
+              @click="toggleZenMode"
+            >
+              ✕ 退出宽屏
+            </button>
           </div>
         </div>
 
-        <div class="pane-scroll code-scroll" :class="{ 'wrap-on': wordWrap }">
+        <div class="pane-scroll code-scroll">
           <div
             v-if="activeCodeTab"
             class="ide-code-stage"
@@ -662,14 +699,6 @@ onUnmounted(() => {
               <span>{{ codeFontSize }}px</span>
               <button type="button" @click="adjustFontSize(1)">A+</button>
             </div>
-            <button
-              type="button"
-              class="mini-ctrl"
-              :class="{ active: wordWrap }"
-              @click="wordWrap = !wordWrap"
-            >
-              换行
-            </button>
             <template v-if="isZenMode">
               <span class="status-sep">·</span>
               <span>Esc 退出宽屏</span>
@@ -689,17 +718,18 @@ onUnmounted(() => {
 .problem-workspace {
   width: 100%;
   height: calc(100vh - 94px);
-  padding: 18px 22px 12px;
+  padding: 14px 16px 10px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1), padding 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .problem-workspace.zen-active {
   height: 100vh;
-  padding: 14px 18px 14px;
+  padding: 8px 10px;
+  gap: 0;
 }
 
 .problem-workspace.single-col {
@@ -868,6 +898,52 @@ onUnmounted(() => {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.pane-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.zen-id-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7dd3fc;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  white-space: nowrap;
+}
+
+.zen-title-hint {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+.zen-exit-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(186, 230, 253, 0.42);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.55), rgba(99, 102, 241, 0.55));
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.zen-exit-btn:hover {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.78), rgba(99, 102, 241, 0.78));
+}
+
 .pane-tabs {
   position: relative;
   display: flex;
@@ -985,25 +1061,38 @@ onUnmounted(() => {
   background: linear-gradient(90deg, rgba(125, 211, 252, 0.32), rgba(255, 255, 255, 0.06));
 }
 
+.problem-md-body {
+  font-size: var(--doc-font-size, 15px);
+}
+
 .problem-md-body :deep(h2) {
   margin-top: 4px;
   margin-bottom: 14px;
   padding-top: 0;
   border-top: none;
-  font-size: 18px;
+  font-size: calc(var(--doc-font-size, 15px) * 1.24);
   color: #f8fafc;
 }
 
 .problem-md-body :deep(h3) {
-  font-size: 15.5px;
+  font-size: calc(var(--doc-font-size, 15px) * 1.08);
   color: #e0f2fe;
 }
 
 .problem-md-body :deep(p),
 .problem-md-body :deep(li) {
-  font-size: 14.5px;
+  font-size: var(--doc-font-size, 15px);
   line-height: 1.78;
   color: #cbd5e1;
+}
+
+.problem-md-body :deep(pre code) {
+  font-size: calc(var(--doc-font-size, 15px) * 0.92);
+}
+
+.status-indicator.left-dot {
+  background: #818cf8;
+  box-shadow: 0 0 8px rgba(129, 140, 248, 0.8);
 }
 
 .problem-md-body :deep(.header-anchor) {
@@ -1013,7 +1102,7 @@ onUnmounted(() => {
 /* 可拖拽分割条 */
 .split-resizer {
   flex-shrink: 0;
-  width: 14px;
+  width: 10px;
   cursor: col-resize;
   display: flex;
   align-items: center;
@@ -1147,23 +1236,6 @@ onUnmounted(() => {
   padding: 0 5px;
 }
 
-.mini-ctrl {
-  padding: 4px 9px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(15, 23, 42, 0.65);
-  color: #94a3b8;
-  font-size: 11.5px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mini-ctrl.active,
-.mini-ctrl:hover {
-  color: #7dd3fc;
-  border-color: rgba(125, 211, 252, 0.38);
-}
-
 .copy-code-btn {
   padding: 4px 11px;
   border-radius: 8px;
@@ -1241,12 +1313,6 @@ onUnmounted(() => {
   font-size: inherit !important;
   line-height: 1.7 !important;
   display: block;
-}
-
-.code-scroll.wrap-on .shiki-host :deep(pre),
-.code-scroll.wrap-on .shiki-host :deep(code) {
-  white-space: pre-wrap !important;
-  word-break: break-word !important;
 }
 
 .code-empty {

@@ -55,11 +55,12 @@ body {
   .VPContent,
   .VPContent.has-sidebar {
     padding-left: 260px !important;
+    padding-right: 0 !important;
     transition: padding-left 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-/* 题目工作台专注宽屏 IDE 模式：丝滑收起侧栏与底部搜索框 */
+/* 题目工作台专注宽屏 IDE 模式：丝滑收起侧栏与底部搜索框，左右双栏撑满全屏 */
 html.ide-zen-mode .left-sidebar {
   transform: translateX(-100%) !important;
   opacity: 0 !important;
@@ -69,6 +70,8 @@ html.ide-zen-mode .left-sidebar {
 html.ide-zen-mode .VPContent,
 html.ide-zen-mode .VPContent.has-sidebar {
   padding-left: 0 !important;
+  padding-right: 0 !important;
+  max-width: 100vw !important;
 }
 
 html.ide-zen-mode .bottom-search-wrapper {
