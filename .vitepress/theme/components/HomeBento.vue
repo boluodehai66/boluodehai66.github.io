@@ -45,8 +45,8 @@ const pillars: PillarItem[] = [
     icon: '✦',
     en: 'ENGLISH',
     title: '考研英语',
-    desc: '长期语感精读、六级词汇积累与历年真题长难句及命题逻辑拆解。',
-    topics: ['新概念', '六级', '真题'],
+    desc: '红宝书分单元词汇沉淀、长期语感精读、六级积累与历年真题长难句拆解。',
+    topics: ['词汇本', '新概念', '六级', '真题'],
     link: '/english/'
   },
   {

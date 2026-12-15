@@ -130,6 +130,13 @@ const sections: Record<SectionKey, SectionConfig> = {
         title: '真题',
         desc: '考研历年真题长难句拆解、干扰项规律与写作积累。',
         link: '/english/past-papers/'
+      },
+      {
+        num: '04',
+        en: 'Vocabulary Units',
+        title: '词汇本',
+        desc: '按红宝书单元沉淀生词、音标释义、熟词僻义与高频搭配。',
+        link: '/english/vocab/'
       }
     ]
   },
