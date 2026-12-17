@@ -9,6 +9,9 @@
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview",
     "cf": "node scripts/new-cf.mjs",
+    "cf:sync": "node scripts/sync-cf.mjs",
+    "luogu": "node scripts/new-luogu.mjs",
+    "luogu:sync": "node scripts/sync-luogu.mjs",
     "vocab": "node scripts/new-vocab.mjs"
   },
   "keywords": [],

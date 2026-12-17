@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
 const CF_DIR = path.join(ROOT_DIR, 'algo', 'cf')
+const CP_SOLUTIONS_DIR = process.env.CP_SOLUTIONS_DIR || 'D:\\code\\CP-Solutions'
+const CP_CF_DIR = path.join(CP_SOLUTIONS_DIR, 'Codeforces')
 const CACHE_DIR = path.join(ROOT_DIR, '.vitepress', 'cache')
 const PROBLEMSET_CACHE = path.join(CACHE_DIR, 'cf-problemset.json')
 const CONTESTS_CACHE = path.join(CACHE_DIR, 'cf-contests.json')
@@ -55,7 +57,7 @@ const TAG_MAP = {
 function printUsage() {
   console.log(`
 用法：
-  npm run cf <题号或链接> [-- --tags 标签1,标签2] [-- --refresh] [-- --force] [-- --offline]
+  npm run cf <题号或链接> [-- --tags 标签1,标签2] [-- --refresh] [-- --force] [-- --offline] [-- --no-cpp]
 
 示例：
   npm run cf 1690D
@@ -64,6 +66,7 @@ function printUsage() {
   npm run cf 1690D -- --tags 滑动窗口,前缀和
   npm run cf 2050C -- --refresh   # 强制刷新本地 CF 题库缓存
   npm run cf 1690D -- --force     # 覆盖已存在的同名文件
+  npm run cf 1690D -- --no-cpp    # 仅生成博客 .md，不在 CP-Solutions 生成 .cpp
 `)
 }
 
@@ -283,6 +286,44 @@ function buildMarkdown({
   return lines.join('\n')
 }
 
+function buildCppTemplate({ contestId, index, title, rating, tags, link }) {
+  const id = `${contestId}${index}`
+  const levelStr = typeof rating === 'number' ? String(rating) : 'Unrated'
+  const tagsStr = tags.length ? tags.join(' / ') : '待补充'
+
+  return [
+    '/**',
+    ` * Problem: Codeforces ${id} - ${title}`,
+    ` * Link:    ${link}`,
+    ` * Level:   ${levelStr}`,
+    ` * Tags:    ${tagsStr}`,
+    ' *',
+    ' * Trap:    ',
+    ' * Idea:    ',
+    ' */',
+    '#include <bits/stdc++.h>',
+    'using namespace std;',
+    'using i64 = long long;',
+    '',
+    'void solve() {',
+    '    ',
+    '}',
+    '',
+    'int main() {',
+    '    ios::sync_with_stdio(false);',
+    '    cin.tie(nullptr);',
+    '',
+    '    int t = 1;',
+    '    cin >> t;',
+    '    while (t--) {',
+    '        solve();',
+    '    }',
+    '    return 0;',
+    '}',
+    ''
+  ].join('\n')
+}
+
 async function main() {
   const args = process.argv.slice(2)
   if (!args.length || args.includes('-h') || args.includes('--help')) {
@@ -294,6 +335,7 @@ async function main() {
   let forceRefresh = false
   let forceOverwrite = false
   let offline = false
+  let noCpp = false
   const extraTags = []
 
   for (let i = 0; i < args.length; i++) {
@@ -304,6 +346,8 @@ async function main() {
       forceOverwrite = true
     } else if (a === '--offline') {
       offline = true
+    } else if (a === '--no-cpp') {
+      noCpp = true
     } else if (a === '--tags' && args[i + 1]) {
       extraTags.push(
         ...args[++i]
@@ -376,10 +420,41 @@ async function main() {
   fs.mkdirSync(CF_DIR, { recursive: true })
   fs.writeFileSync(filePath, content, 'utf8')
 
+  let cppCreatedPath = ''
+  let cppStatus = ''
+  if (!noCpp) {
+    if (fs.existsSync(CP_SOLUTIONS_DIR)) {
+      const cppFileName = `CF${contestId}${index}.cpp`
+      const cppFilePath = path.join(CP_CF_DIR, cppFileName)
+      if (!fs.existsSync(cppFilePath) || forceOverwrite) {
+        fs.mkdirSync(CP_CF_DIR, { recursive: true })
+        const cppContent = buildCppTemplate({
+          contestId,
+          index,
+          title,
+          rating,
+          tags,
+          link
+        })
+        fs.writeFileSync(cppFilePath, cppContent, 'utf8')
+        cppCreatedPath = cppFilePath
+      } else {
+        cppStatus = `ℹ️ 代码文件已存在，已保留：${cppFilePath}`
+      }
+    } else {
+      cppStatus = `⚠️ 未找到 CP-Solutions 仓库目录（${CP_SOLUTIONS_DIR}），跳过 .cpp 生成。`
+    }
+  }
+
   console.log(`\n🎉 已生成复盘模板：algo/cf/${fileName}`)
+  if (cppCreatedPath) {
+    console.log(`💻 已生成代码模板：${cppCreatedPath}`)
+  } else if (cppStatus) {
+    console.log(cppStatus)
+  }
   console.log(`   标签：[${tags.join(', ') || '待补充'}]`)
   console.log(`   原题：${link}`)
-  console.log('   接下来只需补充题意/思路并粘贴 AC 代码，运行 npm run docs:dev 即可在双栏 IDE 预览！')
+  console.log(`   刷完 AC 后运行：npm run cf:sync ${contestId}${index}  （自动把代码同步进博客 .md）`)
 }
 
 main()
