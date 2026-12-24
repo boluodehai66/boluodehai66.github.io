@@ -72,8 +72,8 @@ export default defineConfig({
           items: [{ text: '考研词汇总览', link: '/english/vocab/' }]
         },
         {
-          text: '新概念',
-          items: [{ text: '新概念精读', link: '/english/nce/' }]
+          text: '英语精读',
+          items: [{ text: '英语精读总览', link: '/english/reading/' }]
         },
         {
           text: '六级',

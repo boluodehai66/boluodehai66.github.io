@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import { data as allProblems } from '../data/problems.data.mts'
 import { data as allVocabUnits } from '../data/vocab.data.mts'
+import { data as allReadings } from '../data/reading.data.mts'
 
 const props = defineProps<{ snowEnabled: boolean }>()
 const emit = defineEmits<{ (e: 'toggle-snow'): void }>()
@@ -16,7 +17,7 @@ const navItems = [
   { text: '算法复盘', link: '/algo/', icon: '⚡', desc: 'CF / 洛谷 / 笔记' },
   { text: '408', link: '/408/', icon: '⌘', desc: '计组 / DS / 计网 / OS' },
   { text: '考研数学', link: '/math/', icon: '∑', desc: '笔记 / 错题' },
-  { text: '考研英语', link: '/english/', icon: '✦', desc: '词汇 / 新概念 / 六级 / 真题' },
+  { text: '考研英语', link: '/english/', icon: '✦', desc: '真题 / 精读 / 六级' },
   { text: '开发日志', link: '/dev/', icon: '⚙', desc: 'DL / Linux / ML' }
 ]
 
@@ -46,17 +47,24 @@ const currentSectionGroups = computed(() => {
   if (!sidebar || Array.isArray(sidebar) || !currentSectionKey.value) return []
   const baseGroups = sidebar[currentSectionKey.value] || []
 
-  // 在考研英语板块下自动注入词汇本各单元，无需手动维护 config.mts
+  // 在考研英语板块下自动注入词汇本各单元与英语精读各篇章，无需手动维护 config.mts
   if (currentSectionKey.value === '/english/') {
     const vocabItems = allVocabUnits.map((u) => ({
       text: `${u.unit} · ${u.wordCount}词`,
       link: u.url
+    }))
+    const readingItems = allReadings.map((r) => ({
+      text: `${r.shortGroup} · ${r.id}`,
+      link: r.url
     }))
 
     return baseGroups.map((group: { text: string; items?: { text: string; link: string }[] }) => {
       const items = [...(group.items || [])]
       if (group.text === '词汇本' && vocabItems.length) {
         return { ...group, items: [...items, ...vocabItems] }
+      }
+      if (group.text === '英语精读' && readingItems.length) {
+        return { ...group, items: [...items, ...readingItems] }
       }
       return group
     })
@@ -419,15 +427,22 @@ watch(
 }
 
 .nav-icon {
+  flex-shrink: 0;
   width: 18px;
   text-align: center;
   font-size: 14px;
+}
+
+.nav-text {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .nav-desc {
   margin-left: auto;
   font-size: 11px;
   color: #64748b;
+  white-space: nowrap;
 }
 
 .nav-item.active .nav-desc {

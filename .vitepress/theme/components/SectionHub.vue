@@ -112,10 +112,10 @@ const sections: Record<SectionKey, SectionConfig> = {
     items: [
       {
         num: '01',
-        en: 'New Concept English',
-        title: '新概念',
-        desc: '经典课文精读、句式结构剖析与地道表达输出。',
-        link: '/english/nce/'
+        en: 'Intensive Reading',
+        title: '英语精读',
+        desc: '按年份与篇章分类精读真题，左栏原文题目、右栏单词与长难句双栏精析。',
+        link: '/english/reading/'
       },
       {
         num: '02',
