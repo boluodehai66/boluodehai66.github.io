@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: "小钰的 Digital Garden",
+  title: "菠萝的海的个人博客",
   description: "算法复盘 · 408考研 · 考研数学 · 考研英语 · 开发日志",
   lang: 'zh-CN',
   appearance: 'force-dark',

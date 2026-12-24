@@ -252,7 +252,7 @@ watch(
         <div class="brand-name">菠萝鱼</div>
         <div class="brand-status">
           <span class="pulse-dot" />
-          <span>Digital Garden</span>
+          <span>在线</span>
         </div>
       </div>
     </a>
