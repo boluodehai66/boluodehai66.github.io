@@ -42,29 +42,92 @@ const currentSectionKey = computed(() => {
   return Object.keys(sidebar).find((key) => route.path.startsWith(key)) || ''
 })
 
-const currentSectionGroups = computed(() => {
+interface TreeLeaf {
+  text: string
+  link: string
+  title?: string
+}
+
+interface TreeFolder {
+  key: string
+  text: string
+  count: number
+  items: TreeLeaf[]
+}
+
+interface TreeGroup {
+  text: string
+  items?: TreeLeaf[]
+  folders?: TreeFolder[]
+}
+
+const expandedFolders = ref<Record<string, boolean>>({})
+
+const toggleFolder = (key: string) => {
+  expandedFolders.value[key] = !expandedFolders.value[key]
+}
+
+const isFolderExpanded = (key: string) => Boolean(expandedFolders.value[key])
+
+const hasFolderActiveDoc = (folder: TreeFolder) =>
+  folder.items.some((doc) => isDocActive(doc.link))
+
+const currentSectionGroups = computed<TreeGroup[]>(() => {
   const sidebar = theme.value.sidebar
   if (!sidebar || Array.isArray(sidebar) || !currentSectionKey.value) return []
-  const baseGroups = sidebar[currentSectionKey.value] || []
+  const baseGroups = (sidebar[currentSectionKey.value] || []) as TreeGroup[]
 
-  // 在考研英语板块下自动注入词汇本各单元与英语精读各篇章，无需手动维护 config.mts
+  // 在考研英语板块下自动折叠收录词汇本各单元，并按年份合集折叠收录英语精读篇章
   if (currentSectionKey.value === '/english/') {
-    const vocabItems = allVocabUnits.map((u) => ({
+    const vocabItems: TreeLeaf[] = allVocabUnits.map((u) => ({
       text: `${u.unit} · ${u.wordCount}词`,
-      link: u.url
-    }))
-    const readingItems = allReadings.map((r) => ({
-      text: `${r.shortGroup} · ${r.id}`,
-      link: r.url
+      link: u.url,
+      title: u.title
     }))
 
-    return baseGroups.map((group: { text: string; items?: { text: string; link: string }[] }) => {
+    const readingByGroup = new Map<string, TreeLeaf[]>()
+    for (const r of allReadings) {
+      const label = r.shortGroup || r.group
+      const list = readingByGroup.get(label) || []
+      list.push({
+        text: `${r.id} · ${r.title}`,
+        link: r.url,
+        title: `${label} · ${r.id} ${r.title}`
+      })
+      readingByGroup.set(label, list)
+    }
+
+    const readingFolders: TreeFolder[] = Array.from(readingByGroup.entries()).map(
+      ([label, items]) => ({
+        key: `english-reading-${label}`,
+        text: label,
+        count: items.length,
+        items
+      })
+    )
+
+    return baseGroups.map((group) => {
       const items = [...(group.items || [])]
       if (group.text === '词汇本' && vocabItems.length) {
-        return { ...group, items: [...items, ...vocabItems] }
+        return {
+          ...group,
+          items,
+          folders: [
+            {
+              key: 'english-vocab-all',
+              text: '全部单元',
+              count: vocabItems.length,
+              items: vocabItems
+            }
+          ]
+        }
       }
-      if (group.text === '英语精读' && readingItems.length) {
-        return { ...group, items: [...items, ...readingItems] }
+      if (group.text === '英语精读' && readingFolders.length) {
+        return {
+          ...group,
+          items,
+          folders: readingFolders
+        }
       }
       return group
     })
@@ -80,7 +143,7 @@ const currentSectionGroups = computed(() => {
     .filter((p) => p.section === 'luogu')
     .map((p) => ({ text: `${p.id} · ${p.title}`, link: p.url }))
 
-  return baseGroups.map((group: { text: string; items?: { text: string; link: string }[] }) => {
+  return baseGroups.map((group) => {
     const items = [...(group.items || [])]
     if (group.text === 'Codeforces' && cfItems.length) {
       return { ...group, items: [...items, ...cfItems] }
@@ -91,6 +154,16 @@ const currentSectionGroups = computed(() => {
     return group
   })
 })
+
+const autoExpandActiveFolders = () => {
+  for (const group of currentSectionGroups.value) {
+    for (const folder of group.folders || []) {
+      if (hasFolderActiveDoc(folder)) {
+        expandedFolders.value[folder.key] = true
+      }
+    }
+  }
+}
 
 // 侧边栏主导航丝滑滑动指示条
 const navListRef = ref<HTMLElement | null>(null)
@@ -125,6 +198,7 @@ const pillStyle = computed(() => ({
 let navRo: ResizeObserver | null = null
 
 onMounted(() => {
+  autoExpandActiveFolders()
   syncActivePill()
   requestAnimationFrame(() => {
     pillAnimated.value = true
@@ -143,6 +217,7 @@ watch(
   () => route.path,
   async () => {
     mobileOpen.value = false
+    autoExpandActiveFolders()
     await nextTick()
     syncActivePill()
   }
@@ -223,9 +298,45 @@ watch(
             :href="doc.link"
             class="tree-link"
             :class="{ active: isDocActive(doc.link) }"
+            :title="doc.title || doc.text"
           >
             {{ doc.text }}
           </a>
+
+          <div
+            v-for="folder in group.folders"
+            :key="folder.key"
+            class="tree-folder"
+            :class="{
+              open: isFolderExpanded(folder.key),
+              'has-active': hasFolderActiveDoc(folder)
+            }"
+          >
+            <button
+              type="button"
+              class="tree-folder-btn"
+              :aria-expanded="isFolderExpanded(folder.key)"
+              @click="toggleFolder(folder.key)"
+            >
+              <span class="folder-arrow" aria-hidden="true">▸</span>
+              <span class="folder-name">{{ folder.text }}</span>
+              <span class="folder-count">{{ folder.count }}</span>
+            </button>
+            <div class="tree-folder-body">
+              <div class="tree-folder-inner">
+                <a
+                  v-for="doc in folder.items"
+                  :key="doc.link"
+                  :href="doc.link"
+                  class="tree-link tree-sublink"
+                  :class="{ active: isDocActive(doc.link) }"
+                  :title="doc.title || doc.text"
+                >
+                  {{ doc.text }}
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </Transition>
@@ -483,6 +594,98 @@ watch(
 .tree-link.active {
   color: #38bdf8;
   background: rgba(56, 189, 248, 0.1);
+}
+
+.tree-folder {
+  margin-top: 2px;
+}
+
+.tree-folder-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 16px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.tree-folder-btn:hover {
+  color: #f1f5f9;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.tree-folder.has-active > .tree-folder-btn {
+  color: #7dd3fc;
+}
+
+.folder-arrow {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #64748b;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+}
+
+.tree-folder.open > .tree-folder-btn .folder-arrow {
+  transform: rotate(90deg);
+  color: #38bdf8;
+}
+
+.folder-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-count {
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #64748b;
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.tree-folder.open > .tree-folder-btn .folder-count,
+.tree-folder.has-active > .tree-folder-btn .folder-count {
+  color: #bae6fd;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.tree-folder-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
+.tree-folder.open > .tree-folder-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.tree-folder-inner {
+  overflow: hidden;
+  padding: 2px 0 2px 8px;
+  margin-left: 20px;
+  border-left: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.tree-sublink {
+  padding: 5px 10px;
+  font-size: 12.5px;
 }
 
 .tree-reveal-enter-active,
